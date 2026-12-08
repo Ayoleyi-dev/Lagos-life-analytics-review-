@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from .analysis import read_csv, validate_observations
 
@@ -36,7 +37,7 @@ def build_database(observations_csv: Path, sources_csv: Path, db_path: Path) -> 
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
         db_path.unlink()
-    with sqlite3.connect(db_path) as con:
+    with closing(sqlite3.connect(db_path)) as con, con:
         con.executescript(SCHEMA)
         con.executemany(
             "INSERT INTO sources VALUES (?, ?, ?, ?, ?)",
@@ -51,7 +52,7 @@ def build_database(observations_csv: Path, sources_csv: Path, db_path: Path) -> 
 
 
 def topic_breakdown(db_path: Path) -> list[tuple[str, int]]:
-    with sqlite3.connect(db_path) as con:
+    with closing(sqlite3.connect(db_path)) as con:
         return con.execute(
             "SELECT topic, COUNT(*) AS n FROM observations GROUP BY topic ORDER BY n DESC, topic"
         ).fetchall()
